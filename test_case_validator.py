@@ -1,8 +1,11 @@
 import re
 
+from requirement_parser import extract_requirement_ids
+
 
 def normalize_text(text: str) -> str:
     """Normalize text for case-insensitive comparison."""
+
     return re.sub(r"\s+", " ", text.strip().lower())
 
 
@@ -25,8 +28,8 @@ def detect_duplicate_test_cases(test_cases):
             normalize_text(tc.expected_result),
         )
 
-        # Check duplicate test case IDs
         if test_case_id in seen_ids:
+
             duplicates.append(
                 {
                     "test_case_id": tc.test_case_id,
@@ -35,11 +38,13 @@ def detect_duplicate_test_cases(test_cases):
                     "duplicate_of": seen_ids[test_case_id],
                 }
             )
+
         else:
+
             seen_ids[test_case_id] = tc.test_case_id
 
-        # Check duplicate test scenarios
         if scenario in seen_scenarios:
+
             duplicates.append(
                 {
                     "test_case_id": tc.test_case_id,
@@ -48,16 +53,12 @@ def detect_duplicate_test_cases(test_cases):
                     "duplicate_of": seen_scenarios[scenario],
                 }
             )
+
         else:
+
             seen_scenarios[scenario] = tc.test_case_id
 
     return duplicates
-
-
-def extract_requirement_ids(requirements: str):
-    """Extract functional requirement IDs from Jira requirements."""
-
-    return set(re.findall(r"^\s*(FR-\d+)\s*:", requirements.upper(), re.MULTILINE))
 
 
 def validate_requirement_coverage(requirements, test_cases):
@@ -71,18 +72,29 @@ def validate_requirement_coverage(requirements, test_cases):
 
     for tc in test_cases:
 
-        requirement_ids = set(re.findall(r"\bFR-\d+\b", tc.requirement_id.upper()))
+        requirement_ids = set(
+            re.findall(
+                r"\bFR-\d+\b",
+                tc.requirement_id.upper(),
+            )
+        )
 
         if not requirement_ids:
             unmapped_test_cases.append(tc.test_case_id)
 
         covered_ids.update(requirement_ids & expected_ids)
+
         invalid_ids.update(requirement_ids - expected_ids)
 
     missing_ids = expected_ids - covered_ids
 
     coverage_percentage = (
-        round(len(covered_ids) / len(expected_ids) * 100, 2) if expected_ids else None
+        round(
+            len(covered_ids) / len(expected_ids) * 100,
+            2,
+        )
+        if expected_ids
+        else None
     )
 
     return {

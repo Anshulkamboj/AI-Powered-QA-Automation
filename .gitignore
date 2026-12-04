@@ -1,3 +1,4 @@
+
 # API keys and environment variables
 .env
 .env.*
@@ -10,7 +11,7 @@
 credentials/
 secrets/
 
-# Python virtual environment
+# Python virtual environments
 venv/
 .venv/
 env/
@@ -21,13 +22,26 @@ __pycache__/
 *.pyo
 .pytest_cache/
 
+# Test and evaluation artifacts
+.coverage
+htmlcov/
+test-results.xml
+.deepeval/
+.deepeval*
+
 # IDE settings
 .vscode/
 .idea/
 
+# Streamlit secrets
+.streamlit/secrets.toml
+
 # Logs and temporary files
 *.log
 *.tmp
+
+# Generated automation artifacts
+*.zip
 
 # Operating system files
 .DS_Store

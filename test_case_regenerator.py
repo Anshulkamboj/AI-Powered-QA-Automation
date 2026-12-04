@@ -1,28 +1,35 @@
 import re
 
-from test_case_generator import generate_with_fallback
+from requirement_parser import extract_requirements
+from test_case_generator import (
+    generate_with_fallback,
+    BATCH_SIZE,
+)
 from test_case_validator import validate_requirement_coverage
 
 MAX_REGENERATION_ATTEMPTS = 2
 
 
 def extract_missing_requirements(requirements, missing_ids):
-    """Extract only uncovered functional requirements."""
+    """Extract complete uncovered functional requirements."""
 
-    missing_requirements = []
+    missing_ids = set(missing_ids)
 
-    for line in requirements.splitlines():
-
-        match = re.match(r"^\s*(FR-\d+)\s*:", line, re.IGNORECASE)
-
-        if match and match.group(1).upper() in missing_ids:
-            missing_requirements.append(line.strip())
-
-    return "\n".join(missing_requirements)
+    return "\n".join(
+        requirement
+        for requirement in extract_requirements(requirements)
+        if re.match(
+            r"FR-\d+",
+            requirement,
+            re.IGNORECASE,
+        )
+        .group()
+        .upper()
+        in missing_ids
+    )
 
 
 def assign_unique_ids(test_cases):
-    """Assign unique sequential test case IDs."""
 
     return [
         tc.model_copy(update={"test_case_id": f"TC{index:03d}"})
@@ -30,13 +37,23 @@ def assign_unique_ids(test_cases):
     ]
 
 
-def regenerate_missing_test_cases(issue_id, requirements, test_cases):
+def regenerate_missing_test_cases(
+    issue_id,
+    requirements,
+    test_cases,
+):
 
     test_cases = list(test_cases)
 
-    for attempt in range(1, MAX_REGENERATION_ATTEMPTS + 1):
+    for attempt in range(
+        1,
+        MAX_REGENERATION_ATTEMPTS + 1,
+    ):
 
-        coverage = validate_requirement_coverage(requirements, test_cases)
+        coverage = validate_requirement_coverage(
+            requirements,
+            test_cases,
+        )
 
         missing_ids = coverage["missing_ids"]
 
@@ -47,36 +64,68 @@ def regenerate_missing_test_cases(issue_id, requirements, test_cases):
 
         print(f"Missing Requirements: {missing_ids}")
 
-        missing_requirements = extract_missing_requirements(requirements, missing_ids)
+        missing_requirements = extract_requirements(
+            extract_missing_requirements(
+                requirements,
+                missing_ids,
+            )
+        )
 
-        payload = {
-            "issue_id": issue_id,
-            "summary": "Generate tests for missing requirements",
-            "requirements": (
-                "Generate test cases ONLY for the following "
-                "uncovered functional requirements.\n"
-                "Do not generate tests for other requirements.\n"
-                "Generate 1-3 relevant test cases per requirement.\n\n"
-                f"{missing_requirements}"
-            ),
-        }
+        batches = [
+            missing_requirements[i : i + BATCH_SIZE]
+            for i in range(
+                0,
+                len(missing_requirements),
+                BATCH_SIZE,
+            )
+        ]
 
-        result = generate_with_fallback(payload)
+        for index, batch in enumerate(batches, start=1):
 
-        accepted_cases = []
+            print(f"Regeneration batch " f"{index}/{len(batches)}")
 
-        for tc in result.test_cases:
+            target_ids = {
+                re.match(
+                    r"FR-\d+",
+                    requirement,
+                    re.IGNORECASE,
+                )
+                .group()
+                .upper()
+                for requirement in batch
+            }
 
-            mapped_ids = set(re.findall(r"\bFR-\d+\b", tc.requirement_id.upper()))
+            payload = {
+                "issue_id": issue_id,
+                "summary": ("Generate tests for missing requirements"),
+                "requirements": "\n".join(batch),
+                "context": requirements,
+            }
 
-            if mapped_ids and mapped_ids.issubset(set(missing_ids)):
-                accepted_cases.append(tc)
+            result = generate_with_fallback(payload)
 
-        test_cases.extend(accepted_cases)
+            accepted_cases = []
 
-        print(f"Additional Test Cases Accepted: " f"{len(accepted_cases)}")
+            for tc in result.test_cases:
 
-        updated_coverage = validate_requirement_coverage(requirements, test_cases)
+                mapped_ids = set(
+                    re.findall(
+                        r"\bFR-\d+\b",
+                        tc.requirement_id.upper(),
+                    )
+                )
+
+                if mapped_ids and mapped_ids.issubset(target_ids):
+                    accepted_cases.append(tc)
+
+            test_cases.extend(accepted_cases)
+
+            print(f"Additional Test Cases Accepted: " f"{len(accepted_cases)}")
+
+        updated_coverage = validate_requirement_coverage(
+            requirements,
+            test_cases,
+        )
 
         print(
             f"Updated Requirement Coverage: "
@@ -84,7 +133,9 @@ def regenerate_missing_test_cases(issue_id, requirements, test_cases):
         )
 
         if updated_coverage["missing_ids"] == missing_ids:
-            print("No coverage improvement. Stopping regeneration.")
+
+            print("No coverage improvement. " "Stopping regeneration.")
+
             break
 
     return assign_unique_ids(test_cases)
