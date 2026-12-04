@@ -204,8 +204,41 @@ Workflow completed successfully!
 - [ ] AI-powered Playwright test script generation
 - [ ] CI/CD integration using GitHub Actions
 
-## Project Status
+## Version 1.1 — Intelligent Test Case Validation and Self-Correction
 
-**Version 1.0 — Functional MVP Completed**
+### New Features
 
-Successfully demonstrated end-to-end AI-powered test case generation from Jira requirements with automated Google Sheets export.
+- Multi-provider LLM architecture using Groq and Google Gemini.
+- Pydantic-based structured test case generation.
+- Automatic duplicate detection.
+- Functional requirement traceability and coverage validation.
+- Invalid requirement ID detection.
+- Automatic regeneration of missing test cases.
+- Maximum two regeneration attempts.
+- Automated quality gate before Google Sheets export.
+- CI/CD-compatible execution exit codes.
+
+### Verified Execution Results
+
+| Metric                          |     Result |
+| ------------------------------- | ---------: |
+| Functional requirements         |         15 |
+| Initial test cases              |         13 |
+| Initial requirement ID coverage |     53.33% |
+| Additional generated test cases |         21 |
+| Final test cases                |         34 |
+| Final requirement ID coverage   |       100% |
+| Duplicate findings              |          0 |
+| Invalid requirement IDs         |          0 |
+| Regeneration attempts           |          1 |
+| Quality gate                    |     PASSED |
+| Google Sheets export            | SUCCESSFUL |
+
+### Current Limitations
+
+- Requirement ID coverage does not guarantee semantic correctness.
+- Cross-provider fallback and regeneration unit testing require further verification.
+
+### Next Release — v1.2
+
+LangGraph-based agentic workflow orchestration.
